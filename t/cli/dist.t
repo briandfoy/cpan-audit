@@ -12,9 +12,16 @@ use TestCommand;
 # CPANSA-perl-2017-12837
 
 subtest 'command: dist perl version' => sub {
-	my $expected_reports = 14;
+	my $min_reports = 14;
 	my( $stdout, $stderr, $exit ) = TestCommand->command( 'dist', 'perl', '5.024004' );
-	is $exit, 64 + $expected_reports, "there are $expected_reports reports";
+	cmp_ok $exit, '>=', 64 + $min_reports, "there are at least $min_reports reports";
+
+	foreach my $id ( qw(
+		CPANSA-perl-2018-6798 CPANSA-perl-2018-6913 CPANSA-perl-2018-6797
+		CPANSA-perl-2017-12814 CPANSA-perl-2017-12837
+		) ) {
+		like $stdout, qr/\Q$id\E/, "$id is in the reports";
+	}
 };
 
 =pod
