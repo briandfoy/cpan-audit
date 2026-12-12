@@ -1,5 +1,9 @@
 Revision history for Perl extension CPAN-Audit
 
+20261212.001 2026-12-12T09:54:22Z
+	* #80, #83 - fix JSON encoding issue (yuu-no)
+	* #82 - fix no-color handling (yuu-no)
+
 20261105.001 2026-11-05T14:26:20Z
 	* doc update for advisories_for (#79)
 
