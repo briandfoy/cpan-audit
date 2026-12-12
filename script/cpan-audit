@@ -78,7 +78,7 @@ sub format_dump {
 sub format_json {
 	state $rc = require JSON;
 	my( $result ) = @_;
-	return JSON::encode_json($result);
+	return JSON::to_json($result);
 }
 
 sub format_text {

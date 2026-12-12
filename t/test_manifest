@@ -1,6 +1,7 @@
 ./discover/cpanfile.t
 ./discover/cpanfile_snapshot.t
 ./json.t
+./github_issue_80_json_utf8.t
 ./version.t
 ./query.t
 ./cli/deps.t
