@@ -9,5 +9,6 @@
 ./cli/modules.t
 ./cli/release.t
 ./cli/show.t
+./cli/color.t
 ./cli.t
 ./installed.t
