@@ -19,6 +19,7 @@ README.md
 script/cpan-audit
 SECURITY.md
 t/cli.t
+t/cli/color.t
 t/cli/deps.t
 t/cli/dist.t
 t/cli/installed.t
@@ -36,6 +37,7 @@ t/data/queried_modules/cpanfile
 t/discover/cpanfile.t
 t/discover/cpanfile_snapshot.t
 t/excludes.t
+t/github_issue_80_json_utf8.t
 t/installed.t
 t/json.t
 t/lib/TestCommand.pm
