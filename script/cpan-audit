@@ -8,7 +8,7 @@ use IO::Interactive qw(is_interactive);
 
 use CPAN::Audit;
 
-our $VERSION = "1.504";
+our $VERSION = "1.505";
 
 __PACKAGE__->run( @ARGV ) unless caller;
 
@@ -126,7 +126,6 @@ sub output_version {
 	print <<"HERE";
 $0 version $VERSION using:
 \tCPAN::Audit      @{[ CPAN::Audit->VERSION ]}
-\tCPAN::Audit::DB  @{[ CPAN::Audit::DB->VERSION // '<not installed>' ]} (deprecated)
 \tCPANSA::DB       @{[ ( eval { require CPANSA::DB } && CPANSA::DB->VERSION) // '<not installed>' ]}
 
 HERE

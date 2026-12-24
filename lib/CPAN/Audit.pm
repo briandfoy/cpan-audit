@@ -14,7 +14,7 @@ use CPAN::Audit::Version;
 use CPAN::Audit::Query;
 use CPANSA::DB;
 
-our $VERSION = '20261212.001';
+our $VERSION = '20270101.001';
 
 sub new {
 	my( $class, %params ) = @_;
@@ -52,20 +52,7 @@ sub _get_db {
 		return $decoded;
 	}
 
-	my $rc = eval { require CPANSA::DB };
-	if ( $rc ) {
-		return CPANSA::DB->db;
-	}
-
-	$rc = eval {
-		warn "CPAN::Audit::DB is deprecated. Use CPANSA::DB instead. CPAN::Audit::DB will be removed in January 2027.\n";
-		require CPAN::Audit::DB
-		};
-	if ( $rc ) {
-		return CPAN::Audit::DB->db;
-	}
-
-	die "could not find a CPANSA database in CPANSA::DB or CPAN::Audit::DB\n";
+	return CPANSA::DB->db;
 }
 
 sub _handle_exclude_file {
@@ -337,15 +324,10 @@ CPAN::Audit uses the CPAN Security Advisory database to connect vulnerability
 reports to installed CPAN modules. It is used by L<cpan-audit> command-line
 application to query for vulnerabilities.
 
-This used to come with its own version of the database, C<CPAN::Audit::DB>, but
-this was moved to its own distribution and is now deprecated in favor of
-L<CPANSA::DB>.
-
-This module will try to load L<CPANSA::DB>, and if it can't, will try the
-deprecated C<CPAN::Audit::DB> (with a warning). Eventually, C<CPAN::Audit::DB>
-support will be completely removed. If you've been updating your own version of
-C<CPAN::Audit::DB>, change its package to  L<CPANSA::DB>. The modules are the
-same otherwise.
+The database is in its own distribution, L<CPANSA::DB>. Before January 2027,
+this module could also use C<CPAN::Audit::DB>. If you've been updating your own
+version of C<CPAN::Audit::DB>, change its package to L<CPANSA::DB>. The modules
+are the same otherwise.
 
 =head1 LICENSE
 

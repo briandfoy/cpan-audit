@@ -2,11 +2,11 @@ package CPAN::Audit::FreshnessCheck;
 
 use v5.10;
 
-our $VERSION = '1.002';
+our $VERSION = '1.003';
 
 =head1 NAME
 
-CPAN::Audit::Freshness - check freshness of CPAN::Audit::DB
+CPAN::Audit::Freshness - check freshness of CPANSA::DB
 
 =head1 SYNOPSIS
 
@@ -25,10 +25,6 @@ When loaded, this module outputs a warning if it thinks the version
 of L<CPANSA::DB> is too old. It does this by comparing the version
 of that module, which is date-based, with the current time. The default
 threshold is 30 days, although you can set the value of C<CPAN_AUDIT_FRESH_DAYS>.
-
-This previously checked the deprecated L<CPAN::Audit::DB> module, but
-there is no version of that module that is fresh where L<CPANSA::DB>
-isn't present.
 
 There is no other functionality for this module.
 
