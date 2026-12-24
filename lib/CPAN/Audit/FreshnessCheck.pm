@@ -4,6 +4,8 @@ use v5.10;
 
 our $VERSION = '1.003';
 
+=encoding utf8
+
 =head1 NAME
 
 CPAN::Audit::Freshness - check freshness of CPANSA::DB
