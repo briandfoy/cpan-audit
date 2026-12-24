@@ -3,6 +3,7 @@ Revision history for Perl extension CPAN-Audit
 20270101.001 Not Released
 	* CPAN::Audit::DB is no longer supported. Use CPANSA::DB instead,
 	which is the same thing with a different package name (#74)
+	* fix pod encoding error in CPAN::Audit::FreshnessCheck (Étienne Mollier, #84)
 
 20261212.001 2026-12-12T09:54:22Z
 	* #80, #83 - fix JSON encoding issue (yuu-no)
