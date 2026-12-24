@@ -1,5 +1,5 @@
 # brian's standard GitHub Actions Ubuntu config for Perl 5 modules
-# version 20260905.001
+# version 20261223.002
 # https://github.com/briandfoy/github_workflows
 # https://github.com/features/actions
 # This file is licensed under the Artistic License 2.0
@@ -76,20 +76,25 @@ on:
     pull_request:
     # weekly build on the master branch just to see what CPAN is doing
     schedule:
-        - cron: "42 7 * * 4"
+        - cron: "12 4 * * 0"
 jobs:
     perl:
+# For a pull request, only test forks. The push event handles the
+# branches in this repo, so this would test the same commit twice.
+        if: >-
+            github.event_name != 'pull_request'
+            || github.event.pull_request.head.repo.full_name != github.repository
         environment: automated_testing
         runs-on: ${{ matrix.os }}
         strategy:
             matrix:
                 os:
                     - ubuntu-latest
-                perl-version: [ 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44 ]
+                perl-version: [20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44 ]
         container:
             image: ghcr.io/perlreview/5.${{ matrix.perl-version }}-modules-amd64
         steps:
-            - uses: actions/checkout@v5
+            - uses: actions/checkout@v7
             - name: git corrections
               run: |
                 git config --global --add safe.directory "$(pwd)"
@@ -114,27 +119,28 @@ jobs:
               continue-on-error: true
               uses: actions/cache/restore@v6
               with:
-                key: ${{ runner.os }}-${{ matrix.perl-version }}-modules
-                path: |
-                  /usr/local/lib/perl5
-                  /usr/local/bin/cover
-                  /usr/local/bin/cpan
+                  key: ${{ runner.os }}-${{ matrix.perl-version }}-modules
+                  path: |
+                    /usr/local/lib/perl5
+                    /usr/local/bin/cover
+                    /usr/local/bin/cpan
 # We cannot reuse a cache key that exists, so we'll delete it and then save it again
 # There are various hacks for this, but GitHub has so far declined to
-# do what so many people want. This seems like a long way to go to do
-# this, but most of the problem is translating the unique cache key name
-# to another hidden ID value. This is pervasive in the GitHub API. If we
-# fail this step, no big whoop. Outside pull requesters are likely to fail
-# this step since their token won't have permissions to the repo cache
+# do what so many people want. Only the default branch does this, so
+# there's one cache for each key. Other branches can load that one, but
+# the default branch can't load one that another branch saved. If we fail
+# this step, no big whoop.
             - name: Delete cache
-              continue-on-error: true
               id: delete-cache
+              if: >-
+                github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
+                && (github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch)
+              continue-on-error: true
               env:
-                GH_TOKEN: ${{ github.token }}
+                  GH_TOKEN: ${{ github.token }}
               run: |
-                gh api -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" /repos/${{ github.repository }}/actions/caches \
-                  | jq -r '.actions_caches[] | select(.key == "${{ steps.perl-modules-cache-restore.outputs.cache-primary-key }}") | .id' \
-                  | xargs -I{} gh api --method DELETE -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" /repos/${{ github.repository }}/actions/caches/{}
+                gh api --method DELETE -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" \
+                  "/repos/${{ github.repository }}/actions/caches?key=${{ steps.perl-modules-cache-restore.outputs.cache-primary-key }}"
 # Most of the module stuff has moved into the images I created in GHCR
             - name: Install cpanm modules
               if: ( vars.EXTRA_CPANM_MODULES != '' || vars.UBUNTU_EXTRA_CPANM_MODULES != '' )
@@ -143,13 +149,18 @@ jobs:
             - name: Install cpan and multiple modules
               if: vars.EXTRA_CPAN_MODULES != ''
               run: |
-                cpan -M http://www.cpan.org -T ${{ vars.EXTRA_CPAN_MODULES }}
+                cpan -M https://www.cpan.org -T ${{ vars.EXTRA_CPAN_MODULES }}
 # Install the dependencies, again not testing them. This installs the
 # module in the current directory, so we end up installing the module,
-# but that's not a big deal.
+# but that's not a big deal. Sometimes this fails for reasons outside our
+# control, so try a few times. cpanm skips what it already installed.
             - name: Install dependencies
               run: |
-                cpanm --notest --installdeps --with-suggests --with-recommends .
+                for try in 1 2 3; do
+                  cpanm --notest --installdeps --with-suggests --with-recommends . && exit 0
+                  sleep $((try * 15))
+                done
+                exit 1
             - name: Show cpanm failures
               if: ${{ failure() }}
               run: |
@@ -182,14 +193,18 @@ jobs:
                 perl Makefile.PL
                 make disttest
                 make clean
-# And, coverage reports, but only under 5.12 and later since modern
-# Devel::Cover instances don't work with earlier versions as of
-# Devel::Cover 1.39
+# And, coverage reports, but only under 5.20 and later since
+# Devel::Cover::Report::Coveralls needs 5.20. Every job uploads to
+# the same Coveralls build in parallel mode, and the coveralls job
+# below closes it once they're all done.
             - name: Run coverage tests
-              if: env.PERL_VERSION != 'v5.8' && env.PERL_VERSION != 'v5.10'
+              if: matrix.perl-version >= 20
               continue-on-error: true
               env:
-                GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  HARNESS_OPTIONS: j10
+                  COVERALLS_PARALLEL: 1
+                  COVERALLS_FLAG_NAME: perl-5.${{ matrix.perl-version }}
               run: |
                 cpanm --notest Devel::Cover Devel::Cover::Report::Coveralls
                 perl Makefile.PL
@@ -198,13 +213,28 @@ jobs:
 # this step to work, but if it doesn't, it's not a big deal. The always() captures
 # any work that we did even if something failed.
             - name: Save Perl modules
-              continue-on-error: true
               id: perl-modules-cache-save
+              if: >-
+                always() && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
+                && (github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch)
+              continue-on-error: true
               uses: actions/cache/save@v6
-              if: always()
               with:
-                key: ${{ steps.perl-modules-cache-restore.outputs.cache-primary-key }}
-                path: |
-                  /usr/local/lib/perl5
-                  /usr/local/bin/cover
-                  /usr/local/bin/cpan
+                  key: ${{ steps.perl-modules-cache-restore.outputs.cache-primary-key }}
+                  path: |
+                    /usr/local/lib/perl5
+                    /usr/local/bin/cover
+                    /usr/local/bin/cpan
+# Close the parallel Coveralls build that the perl jobs uploaded to.
+# This runs even if some of them failed, so the build doesn't stay
+# open.
+    coveralls:
+        needs: perl
+        if: always() && needs.perl.result != 'skipped'
+        runs-on: ubuntu-latest
+        steps:
+            - name: Close the Coveralls build
+              continue-on-error: true
+              uses: coverallsapp/github-action@v2
+              with:
+                  parallel-finished: true
